@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F4BD8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wordwise">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Wordwise — apprendre l'anglais</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="nav" id="nav" aria-label="Navigation principale">
+    <div class="brand"><span class="logo">W</span><span class="brand-name">Wordwise</span></div>
+    <a href="#/today" data-r="today"><span class="ic">🎯</span><span class="lb">Aujourd'hui</span></a>
+    <a href="#/lessons" data-r="lessons"><span class="ic">📖</span><span class="lb">Cours</span></a>
+    <a href="#/review" data-r="review"><span class="ic">🃏</span><span class="lb">Réviser</span></a>
+    <a href="#/tutor" data-r="tutor"><span class="ic">💬</span><span class="lb">Tuteur</span></a>
+    <a href="#/profile" data-r="profile"><span class="ic">👤</span><span class="lb">Profil</span></a>
+  </nav>
+  <main id="view" tabindex="-1"></main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="lessons-daily.js"></script>
+<script src="lessons-prepa.js"></script>
+<script src="vocab.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+/* ------------------------------------------------------------------
+   Wordwise — configuration
+   ------------------------------------------------------------------
+   1) SYNCHRONISATION (optionnelle) entre téléphone et PC via Firebase.
+      Crée un projet Firebase gratuit (voir README.md), puis colle ici
+      l'objet de configuration web. Laisse `null` pour un usage 100 % local.
+
+      Exemple :
+      window.WORDWISE_FIREBASE = {
+        apiKey: "AIza...",
+        authDomain: "mon-projet.firebaseapp.com",
+        projectId: "mon-projet",
+        appId: "1:1234567890:web:abcdef"
+      };
+
+   2) IA (tuteur + correction) : la clé Gemini n'est PAS mise ici (le dépôt
+      GitHub est public). Tu la saisis dans l'app, onglet « Profil » : elle reste
+      stockée uniquement dans ton navigateur, sur chaque appareil.
+   ------------------------------------------------------------------ */
+window.WORDWISE_FIREBASE = null;
+
+/* Modèle Gemini par défaut (modifiable aussi dans l'app, onglet Profil). */
+window.WORDWISE_DEFAULT_MODEL = "gemini-3.5-flash-lite";
