@@ -23,7 +23,10 @@ traductions corrigées, tuteur IA. Fonctionne sur iPhone, Mac et PC, même hors 
 Modèle par défaut : `gemini-3.5-flash-lite` (≈ 500 requêtes/jour gratuites, limites non garanties par Google).
 Si un modèle est retiré, change simplement son nom dans Profil. Sans clé, tout le reste fonctionne.
 
-## 4. Synchroniser téléphone ↔ PC (optionnel)
+## 4. Synchroniser téléphone ↔ PC
+
+> **Déjà branchée** sur le projet Firebase de LIFT (`lift-hpmmm`) : utilise le même email / mot de passe que LIFT dans Profil → Synchronisation. Les étapes ci-dessous ne servent que si tu veux un projet séparé.
+
 
 Sans ça, la progression reste sur chaque appareil (export/import JSON possible dans Profil).
 
@@ -55,7 +58,7 @@ Sans ça, la progression reste sur chaque appareil (export/import JSON possible 
 - **Écrire le cours** : copie un bloc dans `lessons-more-daily.js` (anglais courant) ou `lessons-more-prepa.js` (prépa) : `id` unique, `body` en HTML, `quiz` (4 questions), `tr` (3 phrases avec variantes acceptées dans `alt`).
 - **Le ranger** : ajoute son `id` dans l'unité voulue de `curriculum.js` (l'ordre de la liste = l'ordre dans l'app). Un cours oublié apparaît dans « Autres cours ».
 - **Vocabulaire** : ajoute une ligne `["mot","traduction","exemple","catégorie"]` dans `vocab.js` (catégories : daily, eco, biz, fin, write, law, world, work, env).
-- Après modification, change `CACHE = 'wordwise-v2'` en `v3` dans `sw.js` pour forcer la mise à jour chez toi.
+- Après modification, change `CACHE = 'wordwise-v3'` en `v4` dans `sw.js` pour forcer la mise à jour chez toi.
 
 ## Comment ça marche
 

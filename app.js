@@ -254,7 +254,7 @@ async function fbInit() {
     Au.onAuthStateChanged(FB.m.auth, async u => { FB.user = u; if (u) await pullMerge(); if (route().r === 'profile') render(); });
   } catch (e) { FB.status = 'Erreur Firebase : ' + (e.code || e.message); }
 }
-const fbRef = () => FB.m.F.doc(FB.m.db, 'users', FB.user.uid);
+const fbRef = () => FB.m.F.doc(FB.m.db, 'users', FB.user.uid, 'wordwise', 'state');
 function queuePush() { if (!FB.user || !FB.ready) return; clearTimeout(FB.t); FB.t = setTimeout(pushNow, 1500); }
 async function pushNow() {
   if (!FB.user) return;

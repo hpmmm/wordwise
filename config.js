@@ -17,7 +17,16 @@
       GitHub est public). Tu la saisis dans l'app, onglet « Profil » : elle reste
       stockée uniquement dans ton navigateur, sur chaque appareil.
    ------------------------------------------------------------------ */
-window.WORDWISE_FIREBASE = null;
+window.WORDWISE_FIREBASE = {
+  apiKey: "AIzaSyBoo0fGS3ToJJancskae-Vvrn3Yxa-9_dI",
+  authDomain: "lift-hpmmm.firebaseapp.com",
+  projectId: "lift-hpmmm",
+  storageBucket: "lift-hpmmm.firebasestorage.app",
+  messagingSenderId: "964769669897",
+  appId: "1:964769669897:web:4254fa318fe40e10d229d8"
+};
+/* Projet Firebase partagé avec l'app LIFT : mêmes comptes (email + mot de passe), données séparées.
+   La progression est rangée dans users/{uid}/wordwise/state et ne touche jamais aux données de LIFT. */
 
 /* Modèle Gemini par défaut (modifiable aussi dans l'app, onglet Profil). */
 window.WORDWISE_DEFAULT_MODEL = "gemini-3.5-flash-lite";

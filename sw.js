@@ -1,5 +1,5 @@
 /* Wordwise — service worker : l'app fonctionne hors ligne (cours, quiz, cartes). */
-const CACHE = 'wordwise-v2';
+const CACHE = 'wordwise-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'lessons-daily.js', 'lessons-more-daily.js', 'lessons-prepa.js', 'lessons-more-prepa.js', 'curriculum.js', 'vocab.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
