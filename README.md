@@ -52,12 +52,16 @@ Sans ça, la progression reste sur chaque appareil (export/import JSON possible 
 
 ## 5. Ajouter tes propres cours
 
-- Cours : copie un bloc dans `lessons-daily.js` ou `lessons-prepa.js` (`id` unique, `body` en HTML, `quiz`, `tr`).
-- Vocabulaire : ajoute une ligne `["mot","traduction","exemple","catégorie"]` dans `vocab.js`.
-- Après modification, change `CACHE = 'wordwise-v1'` en `v2` dans `sw.js` pour forcer la mise à jour.
+- **Écrire le cours** : copie un bloc dans `lessons-more-daily.js` (anglais courant) ou `lessons-more-prepa.js` (prépa) : `id` unique, `body` en HTML, `quiz` (4 questions), `tr` (3 phrases avec variantes acceptées dans `alt`).
+- **Le ranger** : ajoute son `id` dans l'unité voulue de `curriculum.js` (l'ordre de la liste = l'ordre dans l'app). Un cours oublié apparaît dans « Autres cours ».
+- **Vocabulaire** : ajoute une ligne `["mot","traduction","exemple","catégorie"]` dans `vocab.js` (catégories : daily, eco, biz, fin, write, law, world, work, env).
+- Après modification, change `CACHE = 'wordwise-v2'` en `v3` dans `sw.js` pour forcer la mise à jour chez toi.
 
 ## Comment ça marche
 
+- **48 cours en 8 parcours** (5 d'anglais courant, 3 de prépa), avec recherche, progression par parcours et cours « À suivre ».
 - **Défi du jour** : leçon non lue + 5 cartes + 3 questions de quiz + 2 traductions (tirées de tes cours déjà lus) ; valider = +20 XP et la série continue.
+- **Raccourcis clavier sur PC** : espace = retourner, 1/2/3 = noter ou répondre, Entrée = continuer.
+- **Thème** clair / sombre / auto dans Profil.
 - **Cartes** : boîtes de Leitner, revoir à J+1, 3, 7, 16, 35, 80.
 - **Traductions** : correction automatique tolérante aux variantes, auto-évaluation sinon, correction détaillée IA en option.

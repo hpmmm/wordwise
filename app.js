@@ -57,9 +57,18 @@ function say(text) {
    ===================================================================== */
 const LES = {};
 (window.LESSONS || []).forEach(l => { LES[l.id] = l; });
-const DAILY = window.LESSONS.filter(l => l.cat === 'daily').map(l => l.id);
-const PREPA = window.LESSONS.filter(l => l.cat === 'prepa').map(l => l.id);
-const ORDER = (() => {                       // 2 cours quotidiens pour 1 cours de prépa
+/* Parcours (curriculum.js) : chaque cours appartient à une unité ; les cours sans unité vont dans « Autres cours » */
+const UNITS = (window.UNITS || []).map(u => ({ ...u, lessons: u.lessons.filter(id => LES[id]) }));
+const UNIT_OF = {};
+UNITS.forEach(u => u.lessons.forEach(id => { UNIT_OF[id] = u; }));
+{
+  const orphans = (window.LESSONS || []).filter(l => !UNIT_OF[l.id]).map(l => l.id);
+  if (orphans.length) { const u = { id: 'misc', track: orphans.some(id => LES[id].cat === 'prepa') ? 'prepa' : 'daily', icon: '📦', hue: 210, title: 'Autres cours', desc: '', lessons: orphans }; UNITS.push(u); orphans.forEach(id => { UNIT_OF[id] = u; }); }
+}
+const CURRICULUM = UNITS.flatMap(u => u.lessons);
+const DAILY = UNITS.filter(u => u.track === 'daily').flatMap(u => u.lessons);
+const PREPA = UNITS.filter(u => u.track === 'prepa').flatMap(u => u.lessons);
+const ORDER = (() => {                       // défi du jour : 2 cours quotidiens pour 1 cours de prépa
   const o = []; let a = 0, b = 0;
   while (a < DAILY.length || b < PREPA.length) {
     for (let k = 0; k < 2 && a < DAILY.length; k++) o.push(DAILY[a++]);
@@ -71,6 +80,7 @@ const VOC = {};
 (window.VOCAB || []).forEach(([en, fr, ex, cat]) => { VOC[en] = { id: en, en, fr, ex, cat }; });
 const VIDS = Object.keys(VOC);
 const CATLABEL = { daily: 'Quotidien', prepa: 'Prépa' };
+const VCAT = { daily: 'Quotidien', eco: 'Économie', biz: 'Entreprise', fin: 'Finance', write: 'Rédaction', law: 'Droit', world: 'Monde', work: 'Travail', env: 'Climat' };
 
 /* =====================================================================
    3. État, sauvegarde locale, fusion
@@ -275,24 +285,59 @@ function render() {
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r || (r === 'lesson' && a.dataset.r === 'lessons') || (r === 'free' && a.dataset.r === 'today')));
   const fn = { today: vToday, lessons: vLessons, lesson: () => vLesson(id), review: vReview, tutor: vTutor, profile: vProfile, free: vFree }[r] || vToday;
   fn();
+  updateChrome();
+  const rp = $('#rp'); if (rp) rp.style.width = '0';
 }
 const go = h => { SES = null; if (location.hash === h) render(); else location.hash = h; };
 
+/* ---------- Barre du haut, pastille de révision, thème ---------- */
+function updateChrome() {
+  const d = getDay(), st = streak(), due = dueIds().length, xp = totalXP(), lv = Math.floor(xp / XP_PER_LEVEL) + 1;
+  const tb = $('#tb'); if (tb) tb.innerHTML = `<span class="chipstat ${st ? 'hot' : ''}" title="Série">${st ? '🔥' : '🌱'} ${st}</span><span class="chipstat" title="XP du jour">⭐ ${d.xp}/${GOAL}</span>`;
+  const nf = $('#navfoot'); if (nf) nf.innerHTML = `${st ? '🔥' : '🌱'} <b>${st}</b> jour${st > 1 ? 's' : ''} de série<br>⭐ <b>${d.xp}</b>/${GOAL} XP aujourd'hui<br>Niveau <b>${lv}</b>`;
+  const b = $('#dueBadge'); if (b) { b.hidden = !due; b.textContent = due > 99 ? '99+' : due; }
+}
+const LKTHEME = 'wordwise.theme';
+function applyTheme(t) {
+  const r = document.documentElement;
+  if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+  lset(LKTHEME, t || 'auto');
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('div'); c.className = 'confetti'; const em = ['🎉', '✨', '🔥', '⭐', '💙'];
+  for (let i = 0; i < 22; i++) { const s = document.createElement('span'); s.textContent = em[i % em.length]; s.style.left = Math.random() * 100 + '%'; s.style.animationDelay = Math.random() * .6 + 's'; s.style.fontSize = (1 + Math.random()) + 'rem'; c.appendChild(s); }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 3200);
+}
+
 /* ---------- Aujourd'hui ---------- */
+function ringSvg(p) {
+  const c = 2 * Math.PI * 34;
+  return `<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle class="trk" cx="42" cy="42" r="34" fill="none" stroke-width="8"/>${p > 0 ? `<circle class="val" cx="42" cy="42" r="34" fill="none" stroke-width="8" stroke-dasharray="${(c * Math.min(1, p)).toFixed(1)} ${c.toFixed(1)}"/>` : ''}</svg>`;
+}
+function weekHtml() {
+  const L = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  return '<div class="week" aria-label="7 derniers jours">' + [...Array(7)].map((_, i) => {
+    const dt = addDays(i - 6), dd = S.days[dateKey(dt)], done = !!dd?.done, part = !done && (dd?.xp || 0) > 0;
+    return `<div class="wd ${done ? 'done' : part ? 'part' : ''} ${i === 6 ? 'now' : ''}"><i>${done ? '✓' : ''}</i><span>${L[dt.getDay()]}</span></div>`;
+  }).join('') + '</div>';
+}
 function vToday() {
   const d = getDay(), T = tasks(), req = T.filter(t => t.req), n = req.filter(t => t.done).length;
-  const st = streak(), h = new Date().getHours();
+  const st = streak(), h = new Date().getHours(), due = dueIds().length, ch = challenge();
   const hello = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
   const msg = d.done ? 'Défi du jour validé. Série protégée !' : `${n}/${req.length} étapes faites. Environ 10 minutes pour valider ta journée.`;
+  const u = ch.lesson ? UNIT_OF[ch.lesson] : null, totalDone = readIds().length;
   view(`
-  <div class="hero"><div class="flame">${st > 0 ? '🔥' : '🌱'}</div><div><h1>${hello} 👋</h1><p>${esc(msg)}</p></div></div>
+  <div class="hero"><div><h1>${hello} 👋</h1><p>${esc(msg)}</p></div><div class="ring">${ringSvg(n / req.length)}<b>${d.done ? '🔥' : n + '/' + req.length}<small>${d.done ? 'validé' : 'étapes'}</small></b></div></div>
   <div class="stats">
     <div class="stat"><b>${st}</b><span>jour${st > 1 ? 's' : ''} de série</span></div>
     <div class="stat"><b>${d.xp}</b><span>XP aujourd'hui</span></div>
     <div class="stat"><b>Niv. ${Math.floor(totalXP() / XP_PER_LEVEL) + 1}</b><span>${totalXP()} XP au total</span></div>
   </div>
-  <div class="bar warm" style="margin-bottom:18px" title="Objectif quotidien"><i style="width:${Math.min(100, d.xp / GOAL * 100)}%"></i></div>
-  <h2>Défi du jour</h2>
+  ${weekHtml()}
+  ${due ? `<div class="dueline"><span style="font-size:1.5rem">🃏</span><div class="grow"><b>${due} carte${due > 1 ? 's' : ''}</b> à revoir aujourd'hui</div><button class="btn sm primary" data-a="rv" data-k="due">Réviser</button></div>` : ''}
+  <div class="sec"><h2>Défi du jour</h2><span class="small muted">≈ 10 min</span></div>
   ${T.map(t => `
     <div class="task ${t.done ? 'done' : ''}">
       <div class="tk">${t.done ? '✓' : ''}</div><div class="ti">${t.ic}</div>
@@ -301,35 +346,67 @@ function vToday() {
     </div>`).join('')}
   ${d.done ? `<div class="card done-box"><div class="big">🎉</div><h2>Journée validée !</h2><p class="muted">Tu peux continuer : plus tu pratiques, plus tu progresses.</p>
      <div class="row" style="justify-content:center"><button class="btn" data-a="goto" data-h="#/review">Réviser plus</button><button class="btn" data-a="goto" data-h="#/tutor">Parler à l'IA</button></div></div>` : ''}
+  <div class="sec"><h2>Ton parcours</h2><a class="small" href="#/lessons">Tout voir →</a></div>
+  <div class="card"><div class="row sp"><b>${totalDone}/${CURRICULUM.length} cours terminés</b><span class="small muted">${Math.round(totalDone / CURRICULUM.length * 100)} %</span></div>
+    <div class="bar" style="margin:10px 0"><i style="width:${totalDone / CURRICULUM.length * 100}%"></i></div>
+    ${u ? `<p class="small muted" style="margin:0">Prochain cours : ${u.icon} <b>${esc(LES[ch.lesson].title)}</b> (${esc(u.title)})</p>` : '<p class="small muted" style="margin:0">Tous les cours sont terminés, bravo !</p>'}</div>
   `);
 }
 
-/* ---------- Liste des cours ---------- */
-let LFILTER = 'all';
+/* ---------- Liste des cours (parcours) ---------- */
+const fold = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const SEARCHTXT = {};
+const searchText = id => SEARCHTXT[id] || (SEARCHTXT[id] = fold(LES[id].title + ' ' + LES[id].intro + ' ' + LES[id].body.replace(/<[^>]+>/g, ' ')));
+let LFILTER = 'all', LQ = '';
+function lessonCard(id, u, isNext) {
+  const l = LES[id], done = !!S.lessons[id], q = S.quiz[id];
+  return `<a class="lcard ${done ? 'done' : ''} ${isNext ? 'next' : ''}" style="--h:${u.hue}" href="#/lesson/${id}"><div class="li">${l.icon}</div><div class="grow"><h3>${esc(l.title)}</h3><p>${esc(l.intro)}</p></div>
+    <div class="st">${done ? `<span class="ok">✓ lu</span>${q != null ? `<br><span class="muted">${q} %</span>` : ''}` : isNext ? '<span class="pill">À suivre</span>' : `<span class="muted">${l.time}</span>`}</div></a>`;
+}
+function lessonsHtml() {
+  const q = fold(LQ.trim()), nextId = CURRICULUM.find(id => !S.lessons[id]), filtering = !!q || LFILTER !== 'all';
+  const groups = { daily: '', prepa: '' };
+  UNITS.forEach(u => {
+    const ids = u.lessons.filter(id => {
+      const l = LES[id];
+      if (LFILTER === 'todo' && S.lessons[id]) return false;
+      if ((LFILTER === 'daily' || LFILTER === 'prepa') && l.cat !== LFILTER) return false;
+      if (q && !searchText(id).includes(q)) return false;
+      return true;
+    });
+    if (!ids.length) return;
+    const done = u.lessons.filter(id => S.lessons[id]).length, open = filtering || u.lessons.includes(nextId);
+    groups[u.track] += `<details class="unit" style="--h:${u.hue}" ${open ? 'open' : ''}>
+      <summary><div class="uic">${u.icon}</div><div class="grow"><h2>${esc(u.title)}</h2><p class="ud">${esc(u.desc)}</p><div class="bar"><i style="width:${done / u.lessons.length * 100}%"></i></div></div><span class="cnt">${done}/${u.lessons.length}</span><span class="chev">›</span></summary>
+      <div class="ulist">${ids.map(id => lessonCard(id, u, id === nextId)).join('')}</div></details>`;
+  });
+  const out = (groups.daily ? `<div class="sec"><h2>Anglais courant</h2></div>${groups.daily}` : '') + (groups.prepa ? `<div class="sec"><h2>Prépa ECT</h2></div>${groups.prepa}` : '');
+  return out || '<p class="muted" style="text-align:center;padding:30px 0">Aucun cours ne correspond. 🎉</p>';
+}
 function vLessons() {
-  const list = ORDER.filter(id => LFILTER === 'all' || (LFILTER === 'todo' ? !S.lessons[id] : LES[id].cat === LFILTER));
+  const n = readIds().length;
   view(`
   <h1>Cours</h1>
-  <p class="muted">${readIds().length} sur ${ORDER.length} cours terminés. Chaque cours se lit en 2 à 4 minutes.</p>
-  <div class="chips">${[['all', 'Tous'], ['todo', 'À faire'], ['daily', 'Quotidien'], ['prepa', 'Prépa']].map(([k, l]) => `<button class="chip ${LFILTER === k ? 'on' : ''}" data-a="lf" data-k="${k}">${l}</button>`).join('')}</div>
-  ${list.map(id => { const l = LES[id], done = !!S.lessons[id], q = S.quiz[id];
-    return `<a class="lcard" href="#/lesson/${id}"><div class="li">${l.icon}</div><div class="grow"><h3>${esc(l.title)}</h3><p>${esc(l.intro)}</p></div>
-      <div style="text-align:right"><span class="pill ${l.cat === 'prepa' ? 'warm' : ''}">${CATLABEL[l.cat]}</span>${done ? `<div class="small" style="color:var(--ok);margin-top:4px">✓ lu${q != null ? ' · ' + q + '%' : ''}</div>` : `<div class="small muted" style="margin-top:4px">${l.time}</div>`}</div></a>`; }).join('') || '<p class="muted">Rien ici : tu as tout fait ! 🎉</p>'}
-  `);
+  <div class="row sp"><span class="muted">${n} sur ${CURRICULUM.length} terminés</span><span class="small muted">${Math.round(n / CURRICULUM.length * 100)} %</span></div>
+  <div class="bar" style="margin:8px 0 12px"><i style="width:${n / CURRICULUM.length * 100}%"></i></div>
+  <div class="search"><input id="lq" type="search" placeholder="Rechercher un cours (ex : since, passif, marketing…)" value="${esc(LQ)}" autocomplete="off"></div>
+  <div class="chips scroll">${[['all', 'Tous'], ['todo', 'À faire'], ['daily', 'Quotidien'], ['prepa', 'Prépa']].map(([k, l]) => `<button class="chip ${LFILTER === k ? 'on' : ''}" data-a="lf" data-k="${k}">${l}</button>`).join('')}</div>
+  <div id="llist">${lessonsHtml()}</div>`);
 }
 
 /* ---------- Un cours ---------- */
 function markRead(id) { if (!S.lessons[id]) { S.lessons[id] = { at: Date.now() }; addXP(10); } }
 function vLesson(id) {
   const l = LES[id]; if (!l) return go('#/lessons');
-  const done = !!S.lessons[id];
+  const u = UNIT_OF[id], idx = CURRICULUM.indexOf(id), prev = CURRICULUM[idx - 1], next = CURRICULUM[idx + 1];
+  const done = !!S.lessons[id], pos = u.lessons.indexOf(id) + 1;
   view(`
   <button class="back" data-a="goto" data-h="#/lessons">← Tous les cours</button>
-  <div class="row"><span class="pill ${l.cat === 'prepa' ? 'warm' : ''}">${CATLABEL[l.cat]}</span><span class="pill">${l.time}</span>${done ? '<span class="pill ok">✓ lu</span>' : ''}</div>
-  <h1 style="margin-top:10px">${l.icon} ${esc(l.title)}</h1>
+  <div class="row"><span class="pill">${u.icon} ${esc(u.title)}</span><span class="pill">Cours ${pos}/${u.lessons.length}</span><span class="pill mid">${l.time}</span>${done ? '<span class="pill ok">✓ lu</span>' : ''}</div>
+  <h1 style="margin-top:12px">${l.icon} ${esc(l.title)}</h1>
   <p class="muted">${esc(l.intro)}</p>
   <div class="lesson">${l.body}</div>
-  <div class="card" style="margin-top:22px">
+  <div class="card" style="margin-top:24px">
     <h2>À toi de jouer</h2>
     <p class="muted small">Le quiz valide le cours (+10 XP la première fois) et ajoute ses phrases à tes révisions.</p>
     <button class="btn primary block" data-a="lquiz" data-id="${id}">Faire le quiz (${l.quiz.length} questions)</button>
@@ -338,10 +415,16 @@ function vLesson(id) {
       <button class="btn grow" data-a="lask" data-id="${id}">💬 Demander à l'IA</button>
     </div>
     ${done ? '' : `<button class="btn ghost block" style="margin-top:10px" data-a="lread" data-id="${id}">Marquer comme lu sans quiz</button>`}
+  </div>
+  <div class="pager">
+    ${prev ? `<a class="btn" href="#/lesson/${prev}"><small>← Précédent</small>${esc(LES[prev].title)}</a>` : '<span style="flex:1"></span>'}
+    ${next ? `<a class="btn nx" href="#/lesson/${next}"><small>Suivant →</small>${esc(LES[next].title)}</a>` : '<span style="flex:1"></span>'}
   </div>`);
 }
 
 /* ---------- Réviser ---------- */
+let GCAT = 'all';
+const gchipsHtml = () => ['all', ...Object.keys(VCAT)].map(k => `<button class="chip ${GCAT === k ? 'on' : ''}" data-a="gcat" data-k="${k}">${k === 'all' ? 'Tous' : VCAT[k]}</button>`).join('');
 function vReview() {
   const due = dueIds().length, seen = Object.keys(S.cards).length, mastered = VIDS.filter(id => (S.cards[id]?.box || 0) >= 4).length;
   const boxes = [1, 2, 3, 4, 5, 6].map(b => VIDS.filter(id => S.cards[id]?.box === b).length);
@@ -364,16 +447,18 @@ function vReview() {
     ${readIds().length === 0 ? '<p class="hint">Astuce : lis d\'abord un cours pour débloquer les traductions et le quiz.</p>' : ''}
   </div>
   <div class="card"><h3 style="margin-top:0">Ta mémoire</h3>
-    ${boxes.map((n, i) => `<div class="row" style="margin:6px 0"><span class="small muted" style="width:96px">Niveau ${i + 1}</span><div class="bar ok grow"><i style="width:${n / maxB * 100}%"></i></div><b class="small" style="width:30px;text-align:right">${n}</b></div>`).join('')}
+    ${boxes.map((n, i) => `<div class="row" style="margin:6px 0;flex-wrap:nowrap"><span class="small muted" style="width:70px">Niveau ${i + 1}</span><div class="bar ok grow"><i style="width:${n / maxB * 100}%"></i></div><b class="small" style="width:30px;text-align:right">${n}</b></div>`).join('')}
     <p class="hint">Plus un mot monte de niveau, plus son retour est espacé (1, 3, 7, 16, 35 jours…).</p></div>
   <details class="card"><summary>📚 Glossaire (${VIDS.length} mots)</summary>
-    <input id="vq" type="text" placeholder="Rechercher un mot…" style="margin:10px 0" autocomplete="off">
+    <div class="chips scroll" id="gchips" style="margin-top:10px">${gchipsHtml()}</div>
+    <input id="vq" type="search" placeholder="Rechercher un mot…" style="margin:2px 0 8px" autocomplete="off">
+    <button class="btn sm block" data-a="rv" data-k="cat" style="margin-bottom:6px">🃏 Réviser cette catégorie (10 cartes)</button>
     <div id="vlist">${vocabList('')}</div></details>`);
 }
 function vocabList(q) {
-  q = q.trim().toLowerCase();
-  const rows = VIDS.filter(id => !q || id.toLowerCase().includes(q) || VOC[id].fr.toLowerCase().includes(q)).slice(0, 120);
-  return rows.map(id => `<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>${esc(VOC[id].en)}</b> <span class="muted">— ${esc(VOC[id].fr)}</span><div class="small muted"><i>${esc(VOC[id].ex)}</i></div></div><button class="x" data-a="say" data-t="${esc(VOC[id].en)}" aria-label="Écouter">🔊</button></div>`).join('') || '<p class="muted">Aucun résultat.</p>';
+  q = fold(q.trim());
+  const rows = VIDS.filter(id => (GCAT === 'all' || VOC[id].cat === GCAT) && (!q || fold(id).includes(q) || fold(VOC[id].fr).includes(q))).slice(0, 150);
+  return rows.map(id => `<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><div class="grow"><b>${esc(VOC[id].en)}</b> <span class="muted">— ${esc(VOC[id].fr)}</span><div class="small muted"><i>${esc(VOC[id].ex)}</i></div></div><button class="x" data-a="say" data-t="${esc(VOC[id].en)}" aria-label="Écouter">🔊</button></div>`).join('') || '<p class="muted">Aucun résultat.</p>';
 }
 
 /* ---------- Défi libre ---------- */
@@ -437,6 +522,10 @@ function vProfile() {
   <h1>Profil</h1>
   <div class="stats"><div class="stat"><b>${streak()}</b><span>série en cours</span></div><div class="stat"><b>Niv. ${lv}</b><span>${into}/${XP_PER_LEVEL} XP</span></div><div class="stat"><b>${readIds().length}/${ORDER.length}</b><span>cours lus</span></div></div>
   <div class="card"><h3 style="margin-top:0">8 dernières semaines</h3><div class="heat">${days}</div><p class="hint">Case pleine = défi du jour validé.</p></div>
+  <div class="card"><h3 style="margin-top:0">Progression par parcours</h3>
+    ${UNITS.map(u => { const d = u.lessons.filter(id => S.lessons[id]).length; return `<div class="upg" style="--h:${u.hue}"><span class="nm">${u.icon} ${esc(u.title)}</span><div class="bar"><i style="width:${d / u.lessons.length * 100}%;background:hsl(${u.hue} 70% 52%)"></i></div><b class="small">${d}/${u.lessons.length}</b></div>`; }).join('')}</div>
+  <div class="card"><h3 style="margin-top:0">Apparence</h3>
+    <div class="chips" style="margin-bottom:0">${[['auto', '🌗 Auto'], ['light', '☀️ Clair'], ['dark', '🌙 Sombre']].map(([k, l]) => `<button class="chip ${(lget(LKTHEME, 'auto') === k) ? 'on' : ''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div></div>
 
   <details class="card" open><summary>🤖 Tuteur IA (Gemini)</summary>
     <label for="gk">Clé API Gemini</label><input id="gk" type="password" autocomplete="off" placeholder="AIza…" value="${esc(lget(LK.key))}">
@@ -478,16 +567,18 @@ function finishSession() {
   view(`<div class="card done-box"><div class="big">${SES.justDone ? '🔥' : '✅'}</div><h2>${SES.justDone ? 'Défi du jour validé !' : 'Séance terminée'}</h2>
     <p>${SES.n ? `<b>${SES.ok}/${SES.n}</b> réussi${SES.ok > 1 ? 's' : ''} · ` : ''}<b>+${SES.xp} XP</b>${SES.justDone ? ' (dont 20 de bonus)' : ''}</p>
     <div class="row" style="justify-content:center;flex-direction:column;align-items:stretch">${nx ? `<button class="btn primary" data-a="sesnext">${esc(nx.label)}</button>` : ''}<button class="btn ${nx ? '' : 'primary'}" data-a="sesback">${esc(SES.meta.backLabel || 'Retour')}</button></div></div>`);
+  updateChrome();
+  if (SES.justDone) confetti();
 }
 
 function stepCard(st) {
   const v = VOC[st.id], box = $('#stepbox');
   if (!st.flipped) {
-    box.innerHTML = `<div class="fc"><div class="fc-face" data-a="flip" role="button" tabindex="0"><div class="tag">${st.rev ? 'Français → English' : 'English → Français'}</div><p class="w">${esc(st.rev ? v.fr : v.en)}</p><div class="hint">Touche la carte pour voir la réponse</div></div></div><button class="btn primary block" data-a="flip">Retourner</button>`;
+    box.innerHTML = `<div class="fc"><div class="fc-face" data-a="flip" role="button" tabindex="0"><div class="tag">${st.rev ? 'Français → English' : 'English → Français'}</div><p class="w">${esc(st.rev ? v.fr : v.en)}</p><div class="hint">Touche la carte pour voir la réponse</div></div></div><button class="btn primary block" data-a="flip">Retourner</button><p class="kbd"><kbd>Espace</kbd> pour retourner</p>`;
   } else {
     box.innerHTML = `<div class="fc"><div class="fc-face back" role="group"><div class="tag">Réponse</div><p class="w">${esc(st.rev ? v.en : v.fr)}</p><div class="ex">“${esc(v.ex)}”</div>
       <button class="btn sm ghost" style="margin-top:12px" data-a="say" data-t="${esc(v.en + '. ' + v.ex)}">🔊 Écouter</button></div></div>
-      <div class="grades"><button class="btn bad" data-a="grade" data-g="0">À revoir</button><button class="btn" data-a="grade" data-g="1">Bien</button><button class="btn ok" data-a="grade" data-g="2">Facile</button></div>`;
+      <div class="grades"><button class="btn bad" data-a="grade" data-g="0">À revoir</button><button class="btn" data-a="grade" data-g="1">Bien</button><button class="btn ok" data-a="grade" data-g="2">Facile</button></div><p class="kbd"><kbd>1</kbd> à revoir · <kbd>2</kbd> bien · <kbd>3</kbd> facile</p>`;
   }
 }
 function stepQuiz(st) {
@@ -495,8 +586,8 @@ function stepQuiz(st) {
   if (!st.order) st.order = shuffle(q.o.map((_, i) => i));
   const has = st.answered != null, ok = st.answered === q.a;
   box.innerHTML = `<div class="pill">${esc(L.title)}</div><div class="qtext">${esc(q.q)}</div>` +
-    st.order.map(i => `<button class="opt ${has ? (i === q.a ? 'good' : i === st.answered ? 'wrong' : '') : ''}" data-a="opt" data-i="${i}" ${has ? 'disabled' : ''}>${esc(q.o[i])}</button>`).join('') +
-    (has ? `<div class="feedback ${ok ? 'ok' : 'ko'}"><b>${ok ? 'Bien joué !' : 'Pas tout à fait.'}</b>${esc(q.e || '')}</div><button class="btn primary block" data-a="next">Continuer</button>` : '');
+    st.order.map((i, k) => `<button class="opt ${has ? (i === q.a ? 'good' : i === st.answered ? 'wrong' : '') : ''}" data-a="opt" data-i="${i}" ${has ? 'disabled' : ''}><span class="n">${k + 1}</span><span>${esc(q.o[i])}</span></button>`).join('') +
+    (has ? `<div class="feedback ${ok ? 'ok' : 'ko'}"><b>${ok ? 'Bien joué !' : 'Pas tout à fait.'}</b>${esc(q.e || '')}</div><button class="btn primary block" data-a="next">Continuer</button><p class="kbd"><kbd>Entrée</kbd> pour continuer</p>` : `<p class="kbd"><kbd>1</kbd> à <kbd>${st.order.length}</kbd> pour répondre</p>`);
 }
 function recTr(st, verdict) {
   st.verdict = verdict;
@@ -546,6 +637,12 @@ function runReview(kind) {
   const back = { back: '#/review', backLabel: 'Retour' };
   if (kind === 'due') startSession('Cartes à revoir', dueIds().slice(0, 20).map(cardStep), back);
   else if (kind === 'new') startSession('Nouveaux mots', newIds(Math.random).slice(0, 5).map(cardStep), back);
+  else if (kind === 'cat') {
+    const ids = VIDS.filter(id => GCAT === 'all' || VOC[id].cat === GCAT);
+    const due = ids.filter(isDue).slice(0, 6), fresh = shuffle(ids.filter(id => !S.cards[id])).slice(0, 10);
+    const pick = [...due, ...fresh]; if (pick.length < 10) pick.push(...shuffle(ids.filter(id => !pick.includes(id))).slice(0, 10 - pick.length));
+    startSession('Vocabulaire : ' + (GCAT === 'all' ? 'tout' : VCAT[GCAT]), pick.slice(0, 10).map(cardStep), back);
+  }
   else if (kind === 'tr') startSession('Traductions', trCandidates(pool(), Math.random, 5), back);
   else if (kind === 'quiz') {
     const all = []; pool().forEach(l => LES[l].quiz.forEach((_, i) => all.push({ type: 'quiz', l, i })));
@@ -617,6 +714,8 @@ const ACT = {
     t.disabled = false;
   },
   freedone: () => { const p = getDay().p; if (!p.free) { p.free = true; addXP(10); checkDone(); save(); toast('+10 XP, beau travail !'); } go('#/today'); },
+  theme: t => { applyTheme(t.dataset.k); vProfile(); },
+  gcat: t => { GCAT = t.dataset.k; $('#gchips').innerHTML = gchipsHtml(); $('#vlist').innerHTML = vocabList($('#vq').value); },
   tmode: t => { lset(LK.mode, t.dataset.k); vTutor(); },
   tclear: () => { CHAT = []; saveChat(); vTutor(); },
   tsug: t => { $('#tin').value = t.dataset.t; $('#tin').focus(); },
@@ -657,8 +756,29 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.target.matches('.fc-face[data-a=flip]'))) { ACT.flip(); }
   if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'tin') { e.preventDefault(); ACT.tsend(); }
   if (e.key === 'Enter' && e.target.id === 'trin' && !e.shiftKey) { e.preventDefault(); ACT.trcheck(); }
+  /* Raccourcis clavier en séance (PC) */
+  if (SES && cur() && !e.target.matches('textarea,input,select') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const st = cur(), k = e.key, go2 = k === 'Enter' || k === ' ';
+    if (go2 && e.target.closest('button,a')) return;           // laisse le bouton focalisé réagir lui-même
+    if (st.type === 'card') {
+      if (!st.flipped && go2) { e.preventDefault(); ACT.flip(); }
+      else if (st.flipped && ['1', '2', '3'].includes(k)) document.querySelector(`[data-a=grade][data-g="${+k - 1}"]`)?.click();
+    } else if (st.type === 'quiz') {
+      if (st.answered == null && /^[1-9]$/.test(k)) document.querySelectorAll('.opt')[+k - 1]?.click();
+      else if (st.answered != null && go2) { e.preventDefault(); document.querySelector('[data-a=next]')?.click(); }
+    } else if (st.type === 'tr' && st.phase && st.verdict && go2) { e.preventDefault(); document.querySelector('[data-a=next]')?.click(); }
+  }
 });
-document.addEventListener('input', e => { if (e.target.id === 'vq') $('#vlist').innerHTML = vocabList(e.target.value); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'vq') $('#vlist').innerHTML = vocabList(e.target.value);
+  if (e.target.id === 'lq') { LQ = e.target.value; $('#llist').innerHTML = lessonsHtml(); }
+});
+window.addEventListener('scroll', () => {            // barre de lecture des cours
+  const rp = $('#rp'); if (!rp) return;
+  if (route().r !== 'lesson') { rp.style.width = '0'; return; }
+  const h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+  rp.style.width = (max > 0 ? Math.min(100, h.scrollTop / max * 100) : 0) + '%';
+}, { passive: true });
 document.addEventListener('change', e => {
   if (e.target.id !== 'imp' || !e.target.files[0]) return;
   const rd = new FileReader();
@@ -675,5 +795,5 @@ if (VIDS.length !== (window.VOCAB || []).length) console.warn('Wordwise : doublo
 render();
 fbInit();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__ww = { S: () => S, merge, norm, isMatch, ORDER, VOC, LES, tasks, challenge, streak };
+window.__ww = { S: () => S, merge, norm, isMatch, ORDER, CURRICULUM, UNITS, VOC, LES, tasks, challenge, streak };
 })();

@@ -120,5 +120,100 @@ window.VOCAB = [
 ["to point out","souligner, faire remarquer","The author points out that costs are rising.","write"],
 ["to argue that","soutenir que","Some economists argue that taxes should fall.","write"],
 ["to deal with (a topic)","traiter (un sujet)","The article deals with inflation.","write"],
-["at stake","en jeu","What is at stake is the future of the euro.","write"]
+["at stake","en jeu","What is at stake is the future of the euro.","write"],
+
+/* ---------- Droit ---------- */
+["liable","juridiquement responsable","The firm is liable for the damage.","law"],
+["a lawsuit","un procès","He filed a lawsuit against the bank.","law"],
+["to sue","poursuivre en justice","They sued the company.","law"],
+["a breach of contract","une rupture de contrat","This is a breach of contract.","law"],
+["to comply with","se conformer à","Firms must comply with the law.","law"],
+["a ruling","une décision de justice","The ruling surprised everyone.","law"],
+["to settle out of court","régler à l'amiable","They settled out of court.","law"],
+["copyright","le droit d'auteur","The photo is protected by copyright.","law"],
+["to enforce","faire appliquer","The law is hard to enforce.","law"],
+
+/* ---------- Monde & géopolitique ---------- */
+["a tariff","un droit de douane","The tariff on steel is 25%.","world"],
+["a trade war","une guerre commerciale","A trade war would hurt everyone.","world"],
+["a sanction","une sanction","Sanctions were imposed last year.","world"],
+["a treaty","un traité","The treaty was signed in 2015.","world"],
+["a summit","un sommet","Leaders met at the G7 summit.","world"],
+["free trade","le libre-échange","Free trade boosts exports.","world"],
+["protectionism","le protectionnisme","Protectionism is rising again.","world"],
+["to withdraw from","se retirer de","The country withdrew from the agreement.","world"],
+["emerging economies","les économies émergentes","Emerging economies are growing fast.","world"],
+["a ceasefire","un cessez-le-feu","A ceasefire was announced.","world"],
+
+/* ---------- Marketing ---------- */
+["a brand","une marque","It's a well-known brand.","biz"],
+["a consumer","un consommateur","Consumers are cutting spending.","biz"],
+["a target audience","un public cible","Know your target audience.","biz"],
+["market research","une étude de marché","They carried out market research.","biz"],
+["an advertising campaign","une campagne publicitaire","The advertising campaign was a success.","biz"],
+["word of mouth","le bouche-à-oreille","Word of mouth is the best advertising.","biz"],
+["a competitive advantage","un avantage concurrentiel","Low costs give them a competitive advantage.","biz"],
+["retail","la vente au détail","Retail sales fell in March.","biz"],
+["wholesale","la vente en gros","They buy at wholesale prices.","biz"],
+
+/* ---------- Travail ---------- */
+["a job applicant","un candidat à un poste","We received 200 job applicants.","work"],
+["a permanent contract","un CDI","She has a permanent contract.","work"],
+["a fixed-term contract","un CDD","He signed a fixed-term contract.","work"],
+["an internship","un stage","I did an internship in a bank.","work"],
+["skills","les compétences","She has excellent communication skills.","work"],
+["a trade union","un syndicat","The trade union called a strike.","work"],
+["to resign","démissionner","He resigned from his job.","work"],
+["overtime","les heures supplémentaires","They work a lot of overtime.","work"],
+["remote work","le télétravail","Remote work saves commuting time.","work"],
+["burnout","l'épuisement professionnel","Burnout is a growing problem.","work"],
+["a pension","une retraite","The pension age is rising.","work"],
+["work-life balance","l'équilibre vie pro / vie perso","Young people value work-life balance.","work"],
+
+/* ---------- Comptabilité ---------- */
+["the balance sheet","le bilan","The balance sheet shows assets and liabilities.","fin"],
+["the income statement","le compte de résultat","Check the income statement first.","fin"],
+["liabilities","les passifs, les dettes","Liabilities exceed assets.","fin"],
+["equity","les capitaux propres","The firm has strong equity.","fin"],
+["cash flow","les flux de trésorerie","Cash flow is positive this year.","fin"],
+["fixed costs","les charges fixes","Rent is a fixed cost.","fin"],
+["depreciation","l'amortissement","Depreciation reduces the value of machines.","fin"],
+["the break-even point","le seuil de rentabilité","They reached the break-even point in May.","fin"],
+["an invoice","une facture","Please pay the invoice within 30 days.","fin"],
+["a dividend","un dividende","The company pays a yearly dividend.","fin"],
+["to repay","rembourser","He repaid the loan early.","fin"],
+
+/* ---------- Climat & société ---------- */
+["climate change","le changement climatique","Climate change affects farming.","env"],
+["greenhouse gas emissions","les émissions de gaz à effet de serre","Greenhouse gas emissions must fall.","env"],
+["a carbon footprint","une empreinte carbone","Flying increases your carbon footprint.","env"],
+["renewable energy","l'énergie renouvelable","Renewable energy is getting cheaper.","env"],
+["fossil fuels","les énergies fossiles","We depend on fossil fuels.","env"],
+["sustainable","durable (écologiquement)","We need sustainable growth.","env"],
+["corporate social responsibility","la responsabilité sociale des entreprises","Many firms promote corporate social responsibility.","env"],
+["ESG criteria","les critères ESG","Funds apply ESG criteria.","env"],
+["greenwashing","l'écoblanchiment","The ad was accused of greenwashing.","env"],
+["net zero","la neutralité carbone","The aim is net zero by 2050.","env"],
+
+/* ---------- Statistiques ---------- */
+["a percentage point","un point de pourcentage","Inflation rose by two percentage points.","eco"],
+["per capita","par habitant","GDP per capita is rising.","eco"],
+["on average","en moyenne","On average, prices rose by 2%.","eco"],
+["the majority","la majorité","The majority of voters agreed.","eco"],
+["roughly","environ, à peu près","Roughly half the population lives in cities.","eco"],
+["to double","doubler","Exports doubled in five years.","eco"],
+
+/* ---------- Voyage & quotidien ---------- */
+["a boarding pass","une carte d'embarquement","Show your boarding pass.","daily"],
+["delayed","retardé","My flight is delayed.","daily"],
+["baggage claim","la récupération des bagages","Meet me at baggage claim.","daily"],
+["to book","réserver","I'd like to book a table.","daily"],
+["straight on","tout droit","Go straight on for 200 metres.","daily"],
+["opposite","en face de","The bank is opposite the station.","daily"],
+["to try on","essayer (un vêtement)","Can I try this on?","daily"],
+["Would you mind…?","Cela vous dérangerait-il de… ?","Would you mind closing the door?","daily"],
+["I was wondering if…","je me demandais si… (poli)","I was wondering if you could help me.","daily"],
+["I look forward to…","j'ai hâte de… (formel)","I look forward to hearing from you.","write"],
+["Please find attached","veuillez trouver ci-joint","Please find attached my CV.","write"],
+["Kind regards","cordialement","Kind regards, Evan","write"]
 ];

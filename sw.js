@@ -1,6 +1,6 @@
 /* Wordwise — service worker : l'app fonctionne hors ligne (cours, quiz, cartes). */
-const CACHE = 'wordwise-v1';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'lessons-daily.js', 'lessons-prepa.js', 'vocab.js',
+const CACHE = 'wordwise-v2';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'lessons-daily.js', 'lessons-more-daily.js', 'lessons-prepa.js', 'lessons-more-prepa.js', 'curriculum.js', 'vocab.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
