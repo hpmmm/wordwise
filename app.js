@@ -295,6 +295,7 @@ function updateChrome() {
   const d = getDay(), st = streak(), due = dueIds().length, xp = totalXP(), lv = Math.floor(xp / XP_PER_LEVEL) + 1;
   const tb = $('#tb'); if (tb) tb.innerHTML = `<span class="chipstat ${st ? 'hot' : ''}" title="Série">${st ? '🔥' : '🌱'} ${st}</span><span class="chipstat" title="XP du jour">⭐ ${d.xp}/${GOAL}</span>`;
   const nf = $('#navfoot'); if (nf) nf.innerHTML = `${st ? '🔥' : '🌱'} <b>${st}</b> jour${st > 1 ? 's' : ''} de série<br>⭐ <b>${d.xp}</b>/${GOAL} XP aujourd'hui<br>Niveau <b>${lv}</b>`;
+  try { checkBadges(); } catch { /* ignore */ }
   const b = $('#dueBadge'); if (b) { b.hidden = !due; b.textContent = due > 99 ? '99+' : due; }
 }
 const LKTHEME = 'wordwise.theme';
@@ -302,6 +303,36 @@ function applyTheme(t) {
   const r = document.documentElement;
   if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
   lset(LKTHEME, t || 'auto');
+}
+const LKACC = 'wordwise.accent', LKFS = 'wordwise.fs';
+const ACCENTS = [['indigo', '#3550E8', 'Indigo'], ['violet', '#7C4DDB', 'Violet'], ['rose', '#E0386B', 'Rose'], ['amber', '#D97706', 'Ambre'], ['emerald', '#0E9F6E', 'Émeraude'], ['teal', '#0E8FA6', 'Turquoise']];
+function applyAccent(k) { const r = document.documentElement; if (!k || k === 'indigo') r.removeAttribute('data-accent'); else r.setAttribute('data-accent', k); lset(LKACC, k || 'indigo'); }
+function applyFs(k) { const r = document.documentElement; if (!k || k === 'm') r.removeAttribute('data-fs'); else r.setAttribute('data-fs', k); lset(LKFS, k || 'm'); }
+
+/* ---------- Badges (calculés à partir de la progression) ---------- */
+const nCards = () => Object.keys(S.cards || {}).length;
+const nTrOk = () => Object.values(S.tr || {}).filter(x => x.r === 'ok').length;
+const BADGES = [
+  ['🌱', 'Premier pas', 'Lire un cours', () => readIds().length >= 1],
+  ['📚', 'Studieux', '10 cours lus', () => readIds().length >= 10],
+  ['🎓', 'Érudit', '30 cours lus', () => readIds().length >= 30],
+  ['🏆', 'Diplômé', 'Tous les cours lus', () => readIds().length >= ORDER.length],
+  ['🔥', 'Régulier', '3 jours de série', () => streak() >= 3],
+  ['⚡', 'Semaine parfaite', '7 jours de série', () => streak() >= 7],
+  ['🌋', 'Inarrêtable', '30 jours de série', () => streak() >= 30],
+  ['🃏', 'Collectionneur', '25 cartes apprises', () => nCards() >= 25],
+  ['🧠', 'Mémoire d\'éléphant', '100 cartes apprises', () => nCards() >= 100],
+  ['✍️', 'Traducteur', '10 traductions réussies', () => nTrOk() >= 10],
+  ['📝', 'Plume', '50 traductions réussies', () => nTrOk() >= 50],
+  ['⭐', 'Niveau 5', 'Atteindre le niveau 5', () => totalXP() >= 4 * XP_PER_LEVEL],
+  ['💎', 'Niveau 10', 'Atteindre le niveau 10', () => totalXP() >= 9 * XP_PER_LEVEL]
+];
+function checkBadges() {
+  const have = BADGES.filter(b => b[3]()).map(b => b[1]), raw = lget('wordwise.badges');
+  if (!raw) { lset('wordwise.badges', JSON.stringify(have)); return; }
+  let old = []; try { old = JSON.parse(raw); } catch { /* ignore */ }
+  const nu = BADGES.filter(b => have.includes(b[1]) && !old.includes(b[1]));
+  if (nu.length) { lset('wordwise.badges', JSON.stringify(have)); setTimeout(() => toast(`🏅 Badge débloqué : ${nu[0][0]} ${nu[0][1]}`), 700); }
 }
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -322,20 +353,26 @@ function weekHtml() {
     return `<div class="wd ${done ? 'done' : part ? 'part' : ''} ${i === 6 ? 'now' : ''}"><i>${done ? '✓' : ''}</i><span>${L[dt.getDay()]}</span></div>`;
   }).join('') + '</div>';
 }
+const wotdId = () => { const k = today(); let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return VIDS[h % VIDS.length]; };
+function xpChartHtml() {
+  const L = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], pts = [...Array(7)].map((_, i) => { const dt = addDays(i - 6); return { l: L[dt.getDay()], xp: S.days[dateKey(dt)]?.xp || 0, now: i === 6 }; });
+  const mx = Math.max(GOAL, ...pts.map(p => p.xp));
+  return `<div class="xpchart" role="img" aria-label="XP sur 7 jours">${pts.map(p => `<div class="col ${p.xp >= GOAL ? 'goal' : ''} ${p.now ? 'now' : ''}"><span>${p.xp || ''}</span><i style="height:${Math.max(4, p.xp / mx * 100)}%"></i><span>${p.l}</span></div>`).join('')}</div>`;
+}
 function vToday() {
   const d = getDay(), T = tasks(), req = T.filter(t => t.req), n = req.filter(t => t.done).length;
   const st = streak(), h = new Date().getHours(), due = dueIds().length, ch = challenge();
   const hello = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
   const msg = d.done ? 'Défi du jour validé. Série protégée !' : `${n}/${req.length} étapes faites. Environ 10 minutes pour valider ta journée.`;
-  const u = ch.lesson ? UNIT_OF[ch.lesson] : null, totalDone = readIds().length;
-  view(`
+  const nextId = CURRICULUM.find(id => !S.lessons[id]), nu = nextId ? UNIT_OF[nextId] : null, totalDone = readIds().length;
+  const xp = totalXP(), lv = Math.floor(xp / XP_PER_LEVEL) + 1, into = xp % XP_PER_LEVEL, wv = VOC[wotdId()];
+  view(`<div class="home"><div class="col-main">
   <div class="hero"><div><h1>${hello} 👋</h1><p>${esc(msg)}</p></div><div class="ring">${ringSvg(n / req.length)}<b>${d.done ? '🔥' : n + '/' + req.length}<small>${d.done ? 'validé' : 'étapes'}</small></b></div></div>
   <div class="stats">
     <div class="stat"><b>${st}</b><span>jour${st > 1 ? 's' : ''} de série</span></div>
     <div class="stat"><b>${d.xp}</b><span>XP aujourd'hui</span></div>
-    <div class="stat"><b>Niv. ${Math.floor(totalXP() / XP_PER_LEVEL) + 1}</b><span>${totalXP()} XP au total</span></div>
+    <div class="stat"><b>${totalDone}</b><span>cours lus</span></div>
   </div>
-  ${weekHtml()}
   ${due ? `<div class="dueline"><span style="font-size:1.5rem">🃏</span><div class="grow"><b>${due} carte${due > 1 ? 's' : ''}</b> à revoir aujourd'hui</div><button class="btn sm primary" data-a="rv" data-k="due">Réviser</button></div>` : ''}
   <div class="sec"><h2>Défi du jour</h2><span class="small muted">≈ 10 min</span></div>
   ${T.map(t => `
@@ -346,11 +383,16 @@ function vToday() {
     </div>`).join('')}
   ${d.done ? `<div class="card done-box"><div class="big">🎉</div><h2>Journée validée !</h2><p class="muted">Tu peux continuer : plus tu pratiques, plus tu progresses.</p>
      <div class="row" style="justify-content:center"><button class="btn" data-a="goto" data-h="#/review">Réviser plus</button><button class="btn" data-a="goto" data-h="#/tutor">Parler à l'IA</button></div></div>` : ''}
-  <div class="sec"><h2>Ton parcours</h2><a class="small" href="#/lessons">Tout voir →</a></div>
+  </div><div class="col-side">
+  ${nu ? `<div class="sec"><h2>Continuer</h2><a class="small" href="#/lessons">Tous les cours →</a></div>
+  <a class="card cont" style="--h:${nu.hue}" href="#/lesson/${nextId}"><div class="ci">${LES[nextId].icon}</div><div class="grow"><h3>${esc(LES[nextId].title)}</h3><p class="small muted" style="margin:0">${nu.icon} ${esc(nu.title)} · ${LES[nextId].time}</p></div><span class="muted">›</span></a>` : ''}
+  <div class="sec"><h2>Mot du jour</h2></div>
+  <div class="card wotd"><div class="grow"><div class="tg">${esc(VCAT[wv.cat] || '')}</div><p class="w">${esc(wv.en)}</p><p class="fr">${esc(wv.fr)}</p><div class="exs">“${esc(wv.ex)}”</div></div><button class="btn sm" data-a="say" data-t="${esc(wv.en + '. ' + wv.ex)}" aria-label="Écouter">🔊</button></div>
+  <div class="card lvl"><div class="badge-lv">${lv}</div><div class="grow"><div class="row sp"><b>Niveau ${lv}</b><span class="small muted">${into}/${XP_PER_LEVEL} XP</span></div><div class="bar" style="margin-top:6px"><i style="width:${into / XP_PER_LEVEL * 100}%"></i></div></div></div>
+  <div class="card"><div class="row sp"><b>Cette semaine</b><span class="small muted">objectif ${GOAL} XP / jour</span></div>${xpChartHtml()}</div>
   <div class="card"><div class="row sp"><b>${totalDone}/${CURRICULUM.length} cours terminés</b><span class="small muted">${Math.round(totalDone / CURRICULUM.length * 100)} %</span></div>
-    <div class="bar" style="margin:10px 0"><i style="width:${totalDone / CURRICULUM.length * 100}%"></i></div>
-    ${u ? `<p class="small muted" style="margin:0">Prochain cours : ${u.icon} <b>${esc(LES[ch.lesson].title)}</b> (${esc(u.title)})</p>` : '<p class="small muted" style="margin:0">Tous les cours sont terminés, bravo !</p>'}</div>
-  `);
+    <div class="bar" style="margin:10px 0 0"><i style="width:${totalDone / CURRICULUM.length * 100}%"></i></div></div>
+  </div></div>`);
 }
 
 /* ---------- Liste des cours (parcours) ---------- */
@@ -358,6 +400,10 @@ const fold = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 const SEARCHTXT = {};
 const searchText = id => SEARCHTXT[id] || (SEARCHTXT[id] = fold(LES[id].title + ' ' + LES[id].intro + ' ' + LES[id].body.replace(/<[^>]+>/g, ' ')));
 let LFILTER = 'all', LQ = '';
+function uring(done, tot, hue, ic) {
+  const c = 2 * Math.PI * 21, p = tot ? done / tot : 0;
+  return `<div class="uring" aria-hidden="true"><svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="none" stroke="var(--line)" stroke-width="3"/>${p > 0 ? `<circle cx="23" cy="23" r="21" fill="none" stroke="hsl(${hue} 70% 52%)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}"/>` : ''}</svg><b>${ic}</b></div>`;
+}
 function lessonCard(id, u, isNext) {
   const l = LES[id], done = !!S.lessons[id], q = S.quiz[id];
   return `<a class="lcard ${done ? 'done' : ''} ${isNext ? 'next' : ''}" style="--h:${u.hue}" href="#/lesson/${id}"><div class="li">${l.icon}</div><div class="grow"><h3>${esc(l.title)}</h3><p>${esc(l.intro)}</p></div>
@@ -377,7 +423,7 @@ function lessonsHtml() {
     if (!ids.length) return;
     const done = u.lessons.filter(id => S.lessons[id]).length, open = filtering || u.lessons.includes(nextId);
     groups[u.track] += `<details class="unit" style="--h:${u.hue}" ${open ? 'open' : ''}>
-      <summary><div class="uic">${u.icon}</div><div class="grow"><h2>${esc(u.title)}</h2><p class="ud">${esc(u.desc)}</p><div class="bar"><i style="width:${done / u.lessons.length * 100}%"></i></div></div><span class="cnt">${done}/${u.lessons.length}</span><span class="chev">›</span></summary>
+      <summary>${uring(done, u.lessons.length, u.hue, u.icon)}<div class="grow"><h2>${esc(u.title)}</h2><p class="ud">${esc(u.desc)}</p><div class="bar"><i style="width:${done / u.lessons.length * 100}%"></i></div></div><span class="cnt">${done}/${u.lessons.length}</span><span class="chev">›</span></summary>
       <div class="ulist">${ids.map(id => lessonCard(id, u, id === nextId)).join('')}</div></details>`;
   });
   const out = (groups.daily ? `<div class="sec"><h2>Anglais courant</h2></div>${groups.daily}` : '') + (groups.prepa ? `<div class="sec"><h2>Prépa ECT</h2></div>${groups.prepa}` : '');
@@ -403,8 +449,7 @@ function vLesson(id) {
   view(`
   <button class="back" data-a="goto" data-h="#/lessons">← Tous les cours</button>
   <div class="row"><span class="pill">${u.icon} ${esc(u.title)}</span><span class="pill">Cours ${pos}/${u.lessons.length}</span><span class="pill mid">${l.time}</span>${done ? '<span class="pill ok">✓ lu</span>' : ''}</div>
-  <h1 style="margin-top:12px">${l.icon} ${esc(l.title)}</h1>
-  <p class="muted">${esc(l.intro)}</p>
+  <div class="lhead"><div class="li">${l.icon}</div><div><h1>${esc(l.title)}</h1><p class="muted" style="margin:2px 0 0">${esc(l.intro)}</p></div></div>
   <div class="lesson">${l.body}</div>
   <div class="card" style="margin-top:24px">
     <h2>À toi de jouer</h2>
@@ -524,8 +569,15 @@ function vProfile() {
   <div class="card"><h3 style="margin-top:0">8 dernières semaines</h3><div class="heat">${days}</div><p class="hint">Case pleine = défi du jour validé.</p></div>
   <div class="card"><h3 style="margin-top:0">Progression par parcours</h3>
     ${UNITS.map(u => { const d = u.lessons.filter(id => S.lessons[id]).length; return `<div class="upg" style="--h:${u.hue}"><span class="nm">${u.icon} ${esc(u.title)}</span><div class="bar"><i style="width:${d / u.lessons.length * 100}%;background:hsl(${u.hue} 70% 52%)"></i></div><b class="small">${d}/${u.lessons.length}</b></div>`; }).join('')}</div>
+  <div class="card"><h3 style="margin-top:0">Badges <span class="small muted">${BADGES.filter(b => b[3]()).length}/${BADGES.length}</span></h3>
+    <div class="badges">${BADGES.map(b => `<div class="bdg ${b[3]() ? '' : 'off'}" title="${esc(b[2])}"><span class="e">${b[0]}</span><b>${esc(b[1])}</b>${esc(b[2])}</div>`).join('')}</div></div>
   <div class="card"><h3 style="margin-top:0">Apparence</h3>
-    <div class="chips" style="margin-bottom:0">${[['auto', '🌗 Auto'], ['light', '☀️ Clair'], ['dark', '🌙 Sombre']].map(([k, l]) => `<button class="chip ${(lget(LKTHEME, 'auto') === k) ? 'on' : ''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div></div>
+    <label style="margin-top:0">Thème</label>
+    <div class="chips" style="margin:4px 0 10px">${[['auto', '🌗 Auto'], ['light', '☀️ Clair'], ['dark', '🌙 Sombre']].map(([k, l]) => `<button class="chip ${(lget(LKTHEME, 'auto') === k) ? 'on' : ''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
+    <label>Couleur</label>
+    <div class="swatches">${ACCENTS.map(([k, hex, nm]) => `<button class="sw ${(lget(LKACC, 'indigo') === k) ? 'on' : ''}" style="background:${hex}" data-a="accent" data-k="${k}" aria-label="${nm}" title="${nm}"></button>`).join('')}</div>
+    <label>Taille du texte des cours</label>
+    <div class="chips" style="margin:4px 0 0">${[['s', 'A−'], ['m', 'A'], ['l', 'A+'], ['xl', 'A++']].map(([k, l]) => `<button class="chip ${(lget(LKFS, 'm') === k) ? 'on' : ''}" data-a="fs" data-k="${k}">${l}</button>`).join('')}</div></div>
 
   <details class="card" open><summary>🤖 Tuteur IA (Gemini)</summary>
     <label for="gk">Clé API Gemini</label><input id="gk" type="password" autocomplete="off" placeholder="AIza…" value="${esc(lget(LK.key))}">
@@ -550,7 +602,7 @@ let SES = null;
 const cur = () => SES.steps[SES.i];
 function startSession(title, steps, meta = {}) {
   if (!steps.length) return toast('Rien à faire ici pour le moment 🎉');
-  SES = { title, steps, i: 0, ok: 0, n: 0, xp: 0, meta, justDone: false };
+  SES = { t0: Date.now(), title, steps, i: 0, ok: 0, n: 0, xp: 0, meta, justDone: false };
   renderSession();
 }
 function renderSession() {
@@ -563,12 +615,14 @@ function renderStep() { const st = cur(); ({ card: stepCard, quiz: stepQuiz, tr:
 function answered(ok, st) { SES.n++; if (ok) SES.ok++; SES.meta.onStep?.(st, ok); checkDone(); save(); }
 function finishSession() {
   SES.meta.onFinish?.(SES); checkDone(); save();
-  const nx = SES.meta.next;
-  view(`<div class="card done-box"><div class="big">${SES.justDone ? '🔥' : '✅'}</div><h2>${SES.justDone ? 'Défi du jour validé !' : 'Séance terminée'}</h2>
-    <p>${SES.n ? `<b>${SES.ok}/${SES.n}</b> réussi${SES.ok > 1 ? 's' : ''} · ` : ''}<b>+${SES.xp} XP</b>${SES.justDone ? ' (dont 20 de bonus)' : ''}</p>
+  const nx = SES.meta.next, acc = SES.n ? Math.round(SES.ok / SES.n * 100) : null, mins = Math.max(1, Math.round((Date.now() - (SES.t0 || Date.now())) / 60000));
+  const em = SES.justDone ? '🔥' : acc == null ? '✅' : acc >= 90 ? '🏆' : acc >= 60 ? '👏' : '💪';
+  const sub = SES.justDone ? 'Défi du jour validé !' : acc == null ? 'Séance terminée' : acc >= 90 ? 'Excellent !' : acc >= 60 ? 'Bien joué !' : 'Continue, ça rentre !';
+  view(`<div class="card done-box"><div class="big">${em}</div><h2>${sub}</h2><p class="muted">${esc(SES.title || '')}</p>
+    <div class="sumgrid">${acc != null ? `<div class="stat"><b>${acc} %</b><span>${SES.ok}/${SES.n} réussis</span></div>` : '<div class="stat"><b>✓</b><span>terminé</span></div>'}<div class="stat"><b>+${SES.xp}</b><span>XP${SES.justDone ? ' (dont 20 bonus)' : ''}</span></div><div class="stat"><b>${mins}′</b><span>durée</span></div></div>
     <div class="row" style="justify-content:center;flex-direction:column;align-items:stretch">${nx ? `<button class="btn primary" data-a="sesnext">${esc(nx.label)}</button>` : ''}<button class="btn ${nx ? '' : 'primary'}" data-a="sesback">${esc(SES.meta.backLabel || 'Retour')}</button></div></div>`);
   updateChrome();
-  if (SES.justDone) confetti();
+  if (SES.justDone || (acc != null && acc >= 90 && SES.n >= 3)) confetti();
 }
 
 function stepCard(st) {
@@ -576,7 +630,7 @@ function stepCard(st) {
   if (!st.flipped) {
     box.innerHTML = `<div class="fc"><div class="fc-face" data-a="flip" role="button" tabindex="0"><div class="tag">${st.rev ? 'Français → English' : 'English → Français'}</div><p class="w">${esc(st.rev ? v.fr : v.en)}</p><div class="hint">Touche la carte pour voir la réponse</div></div></div><button class="btn primary block" data-a="flip">Retourner</button><p class="kbd"><kbd>Espace</kbd> pour retourner</p>`;
   } else {
-    box.innerHTML = `<div class="fc"><div class="fc-face back" role="group"><div class="tag">Réponse</div><p class="w">${esc(st.rev ? v.en : v.fr)}</p><div class="ex">“${esc(v.ex)}”</div>
+    box.innerHTML = `<div class="fc"><div class="fc-face back flipin" role="group"><div class="tag">Réponse</div><p class="w">${esc(st.rev ? v.en : v.fr)}</p><div class="ex">“${esc(v.ex)}”</div>
       <button class="btn sm ghost" style="margin-top:12px" data-a="say" data-t="${esc(v.en + '. ' + v.ex)}">🔊 Écouter</button></div></div>
       <div class="grades"><button class="btn bad" data-a="grade" data-g="0">À revoir</button><button class="btn" data-a="grade" data-g="1">Bien</button><button class="btn ok" data-a="grade" data-g="2">Facile</button></div><p class="kbd"><kbd>1</kbd> à revoir · <kbd>2</kbd> bien · <kbd>3</kbd> facile</p>`;
   }
@@ -715,6 +769,8 @@ const ACT = {
   },
   freedone: () => { const p = getDay().p; if (!p.free) { p.free = true; addXP(10); checkDone(); save(); toast('+10 XP, beau travail !'); } go('#/today'); },
   theme: t => { applyTheme(t.dataset.k); vProfile(); },
+  accent: t => { applyAccent(t.dataset.k); vProfile(); },
+  fs: t => { applyFs(t.dataset.k); vProfile(); },
   gcat: t => { GCAT = t.dataset.k; $('#gchips').innerHTML = gchipsHtml(); $('#vlist').innerHTML = vocabList($('#vq').value); },
   tmode: t => { lset(LK.mode, t.dataset.k); vTutor(); },
   tclear: () => { CHAT = []; saveChat(); vTutor(); },
